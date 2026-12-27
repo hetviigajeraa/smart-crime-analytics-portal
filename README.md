@@ -107,3 +107,5 @@ backend/        Spring Boot REST API
 ## Author
 
 **Hetvi Gajera** · [Portfolio](https://hetvi-gajera.vercel.app/) · [LinkedIn](https://www.linkedin.com/in/hetvi-gajera-687953258/) · [GitHub](https://github.com/hetviigajeraa)
+
+Related team repository: [Jhanviraiii/Enterprise-Java1](https://github.com/Jhanviraiii/Enterprise-Java1)
