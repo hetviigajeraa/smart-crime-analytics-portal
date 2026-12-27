@@ -1,93 +1,109 @@
-# Smart Crime Analytics Portal - Spring Boot Backend
+# Smart Crime Analytics Portal
 
-Enterprise REST API backend built with Java 21, Spring Boot 3.2.3, and MongoDB Atlas for the Smart Crime Analytics Portal.
+A case-management and analytics portal for a police department: FIRs, crime records, suspects, evidence, hotspots and reports, with a different view for each of five roles.
 
-## Architecture & Package Structure
+![Analytics dashboard](docs/screenshots/dashboard.webp)
 
-This project follows standard MVC (Model-View-Controller) architecture:
+## The problem
 
-```
-com.smartcrime.portal
-├── SmartCrimePortalApplication.java   # Spring Boot Main Entry Point
-├── config/                            # CORS & Security Configuration
-│   └── CorsConfig.java                # CORS mapping for http://localhost:5173
-├── controller/                        # REST Controllers
-│   ├── AuthController.java            # Auth endpoints (/api/v1/auth)
-│   ├── UserController.java            # User management (/api/v1/users)
-│   ├── FirController.java             # FIR management (/api/v1/firs)
-│   ├── CrimeRecordController.java     # Crime records (/api/v1/crimes)
-│   ├── CriminalProfileController.java # Suspect dossiers (/api/v1/criminals)
-│   └── EvidenceController.java        # Digital evidence (/api/v1/evidence)
-├── dto/                               # Data Transfer Objects & API Envelopes
-│   ├── ApiResponse.java               # Standardized JSON response envelope
-│   ├── UserDto.java
-│   └── FirDto.java
-├── exception/                         # Global Exception Handlers
-│   ├── GlobalExceptionHandler.java    # @RestControllerAdvice handler
-│   └── ResourceNotFoundException.java
-├── model/                             # MongoDB Documents (@Document)
-│   ├── User.java                      # users collection
-│   ├── FIR.java                       # firs collection
-│   ├── CrimeRecord.java               # crime_records collection
-│   ├── CriminalProfile.java           # criminal_profiles collection
-│   ├── EvidenceItem.java              # evidence_items collection
-│   ├── Victim.java                    # victims collection
-│   ├── Witness.java                   # witnesses collection
-│   ├── InvestigationNote.java         # investigation_notes collection
-│   ├── PatternAlert.java              # pattern_alerts collection
-│   └── AuditLog.java                  # audit_logs collection
-├── repository/                        # Spring Data MongoRepository Interfaces
-│   ├── UserRepository.java
-│   ├── FirRepository.java
-│   ├── CrimeRecordRepository.java
-│   ├── CriminalProfileRepository.java
-│   ├── EvidenceRepository.java
-│   ├── VictimRepository.java
-│   ├── WitnessRepository.java
-│   ├── InvestigationNoteRepository.java
-│   ├── PatternAlertRepository.java
-│   └── AuditLogRepository.java
-└── service/                           # Service Layer Interfaces
-    ├── UserService.java
-    ├── FirService.java
-    ├── CrimeRecordService.java
-    ├── CriminalProfileService.java
-    └── EvidenceService.java
-```
+One case is spread across an FIR register, a suspect file, an evidence log and an investigator's notes. When those live apart, it is hard to see that two cases share a suspect or a vehicle, and hard to show who handled a piece of evidence.
 
-## Running the Spring Boot Application
+## The approach
 
-### Prerequisites
-- JDK 21 (or Java 17)
-- Maven 3.8+
+The portal keeps those records together, links them by case, and shows each role only the modules it needs. Evidence files are hashed in the browser so a later change can be detected, and every item keeps a custody log.
 
-### MongoDB Atlas Connection Setup
-In `src/main/resources/application.properties`, configure your MongoDB Atlas connection URI:
+## Features
 
-```properties
-spring.data.mongodb.uri=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/smart_crime_db?retryWrites=true&w=majority
+| Module | What it does |
+|---|---|
+| **Analytics and hotspots** | Case totals, trends and a Leaflet map of incidents by sector |
+| **FIR register** | File, search and update FIRs, with version history |
+| **Crime records and suspects** | Linked records with modus operandi, associates and known vehicles |
+| **Evidence vault** | SHA-256 hash of the uploaded file (Web Crypto), re-verification and a chain-of-custody log |
+| **Investigation board** | Cases by status, with a timeline of notes |
+| **Victims and witnesses** | Statements linked to a case |
+| **IP and log tools** | IP lookup on a map, and log-text analysis |
+| **Reports** | PDF export with jsPDF |
+| **Users and audit** | User roster and an audit log |
+
+| Hotspot map | Evidence vault |
+|---|---|
+| ![Hotspot map](docs/screenshots/hotspot-map.webp) | ![Evidence vault](docs/screenshots/evidence.webp) |
+| **FIR register** | **Investigation board** |
+| ![FIR register](docs/screenshots/fir-management.webp) | ![Investigation board](docs/screenshots/investigation.webp) |
+
+## What is real and what is simulated
+
+This is an academic project. All people, cases and figures are fictional sample data.
+
+| Part | Status |
+|---|---|
+| Records, search, role-based views, PDF export | Working |
+| SHA-256 evidence hashing | Working, in the browser |
+| Database storage | Works through Supabase when configured. Otherwise the app runs on built-in sample data |
+| Sign-in | **Demo only.** You pick a role; no password is checked |
+| Pattern scan | **Simulated.** The match score and the matches it returns are fixed, not computed |
+| Trend figures on the dashboard cards | Sample text |
+| Spring Boot API | A separate implementation of the same domain. The web app does not call it, and it has **no authentication** |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI[React app] --> RBAC[Role permissions]
+  RBAC --> SVC[Data service]
+  SVC -->|configured| SB[(Supabase PostgreSQL<br/>row level security)]
+  SVC -->|not configured| SEED[Built-in sample data]
+  API[Spring Boot REST API] --> PG[(PostgreSQL)]
 ```
 
-Or set the environment variable:
-```bash
-export MONGODB_URI="mongodb+srv://<username>:<password>@cluster0.example.mongodb.net/smart_crime_db?retryWrites=true&w=majority"
-```
+The database has 11 tables: `users`, `firs`, `crime_records`, `criminal_profiles`, `evidence_items`, `victims`, `witnesses`, `investigation_notes`, `pattern_alerts`, `audit_logs` and `hotspot_sectors`. [`supabase/schema.sql`](supabase/schema.sql) creates them with row level security policies per role.
 
-### Build & Run Commands
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Web | React 19, TypeScript, Vite 6, Tailwind CSS 4, Recharts, React Leaflet, Motion, jsPDF |
+| Data | Supabase (PostgreSQL, row level security) |
+| API | Java 21, Spring Boot 3.2, Spring Data JPA, PostgreSQL, Maven |
+
+## Run it
+
+**Web app** (Node.js 20 or newer). It works straight away on sample data.
 
 ```bash
-# Navigate to backend directory
-cd backend
-
-# Compile and package
-mvn clean package
-
-# Run Spring Boot server on port 8080
-mvn spring-boot:run
+npm install
+npm run dev        # http://localhost:3000
 ```
 
-## CORS Policy
-CORS is pre-configured in `CorsConfig.java` to accept requests from:
-- `http://localhost:5173` (Vite Default)
-- `http://localhost:3000`
-- `http://127.0.0.1:5173`
+**With a database (optional).** Run `supabase/schema.sql` in the Supabase SQL editor, then copy `.env.example` to `.env`:
+
+| Variable | Purpose |
+|---|---|
+| `VITE_SUPABASE_URL` | Project URL |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Publishable (anon) key. Never the service-role key |
+
+**REST API (optional).** See [backend/README.md](backend/README.md).
+
+## Structure
+
+```
+src/
+  components/   one folder per module
+  services/     Supabase calls and mapping
+  data/         sample data
+  utils/        role permissions, hashing, PDF export
+supabase/       database schema and policies
+backend/        Spring Boot REST API
+```
+
+## Next steps
+
+- Real sign-in with Supabase Auth, so the database policies apply to a verified user
+- Compute pattern matches from shared suspects, vehicles, places and times
+- Add authentication to the Spring Boot API and connect the web app to it
+- Automated tests
+
+## Author
+
+**Hetvi Gajera** · [Portfolio](https://hetvi-gajera.vercel.app/) · [LinkedIn](https://www.linkedin.com/in/hetvi-gajera-687953258/) · [GitHub](https://github.com/hetviigajeraa)
