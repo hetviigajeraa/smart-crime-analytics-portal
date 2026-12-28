@@ -2,6 +2,8 @@
 
 [![checks](https://github.com/hetviigajeraa/smart-crime-analytics-portal/actions/workflows/checks.yml/badge.svg)](https://github.com/hetviigajeraa/smart-crime-analytics-portal/actions/workflows/checks.yml)
 
+**[Open the live demo](https://hetviigajeraa.github.io/smart-crime-analytics-portal/)**. All people, cases and figures in it are fictional.
+
 A case-management and analytics portal for a police department: FIRs, crime records, suspects, evidence, hotspots and reports, with a different view for each of five roles.
 
 ![Analytics dashboard](docs/screenshots/dashboard.webp)
